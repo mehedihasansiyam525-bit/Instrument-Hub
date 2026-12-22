@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090b14">
+<title>INSTRUMENT HUB — Play Everything</title>
+<style>
+:root{--bg:#090b14;--panel:#151a2b;--line:#303650;--muted:#a4abc2;--accent:#9d8cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#342653 0,#14172a 42%,#090b14 80%);color:#f8f7ff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:980px;margin:auto;padding:18px 14px 30px}header{text-align:center;padding:14px 0 18px}h1{font-size:clamp(30px,7vw,48px);letter-spacing:3px;margin:0;font-weight:950;background:linear-gradient(90deg,#fff,#c4b5fd,#67e8f9);-webkit-background-clip:text;color:transparent}.tag{color:var(--muted);font-size:13px;margin-top:5px}
+.panel{background:#171b2ddf;border:1px solid var(--line);border-radius:22px;padding:15px;box-shadow:0 16px 45px #0005;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.label{font-size:11px;color:var(--muted);letter-spacing:1px}.current{font-size:24px;font-weight:850}.status{color:#c4b5fd;font-size:12px}
+.instrument-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.instrument{border:1px solid #3b405e;background:#22263b;color:#fff;border-radius:14px;padding:12px 5px;font-weight:750;font-size:12px;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.instrument span{font-size:23px}.instrument.active{background:linear-gradient(145deg,#6d55bb,#344b83);border-color:#b5a6ff;box-shadow:0 0 18px #9d8cff33}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px}.controls label{font-size:11px;color:var(--muted)}select,button{font:inherit;color:#fff;background:#252a40;border:1px solid #444b69;border-radius:11px;padding:9px 12px}button:active{transform:scale(.97)}
+.playarea{padding:13px 10px 16px}.display{display:flex;justify-content:space-between;align-items:center;margin:0 4px 12px}.note{font-size:18px;font-weight:800;color:#ddd6fe}.help{font-size:11px;color:var(--muted);text-align:right}
+.keys{height:clamp(185px,39vw,285px);display:flex;position:relative;touch-action:none;user-select:none}
+.white{flex:1;min-width:0;background:linear-gradient(#fff,#dedde9);border:1px solid #aaa8b8;border-radius:0 0 8px 8px;color:#55546a;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:10px;font-weight:800;box-shadow:inset 0 -7px 0 #c9c7d4;position:relative;z-index:1}
+.white.down{background:linear-gradient(#dcd3ff,#b9a9ec);box-shadow:inset 0 -2px 0 #8e7ac6}
+.black{position:absolute;z-index:3;top:0;height:60%;width:6.3%;transform:translateX(-50%);background:linear-gradient(100deg,#454457,#090a11 70%);border:1px solid #05050a;border-radius:0 0 7px 7px;color:#d2cee0;font-size:8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;box-shadow:0 7px 9px #0009}
+.black.down{background:linear-gradient(100deg,#9278d3,#302447)}
+.drumgrid{display:none;grid-template-columns:repeat(3,1fr);gap:10px;min-height:200px}
+.drum{border-radius:18px;min-height:100px;font-size:15px;font-weight:850;background:linear-gradient(145deg,#39415f,#20243a);border:1px solid #596184;box-shadow:inset 0 -5px 0 #111526}
+.drum span{display:block;font-size:30px;margin-bottom:4px}.drum.hit{background:linear-gradient(145deg,#8c68d7,#394c88)}
+.footer{text-align:center;color:#8991aa;font-size:11px;line-height:1.7;padding:5px}
+@media(max-width:480px){.app{padding:12px 9px 24px}.panel{padding:12px}.instrument-grid{grid-template-columns:repeat(4,1fr);gap:6px}.instrument{font-size:10px;min-height:64px}.instrument span{font-size:21px}.controls button,.controls select{font-size:12px;padding:8px}.black{width:6.6%}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><h1>INSTRUMENT HUB</h1><div class="tag">One place. A whole band. 🎶</div></header>
+<section class="panel">
+ <div class="top"><div><div class="label">SELECT INSTRUMENT</div><div class="current" id="current">🎹 Piano</div></div><div class="status" id="status">Ready when you are</div></div>
+ <div class="instrument-grid" id="instrumentGrid"></div>
+ <div class="controls">
+  <label>OCTAVE<br><select id="octave"><option value="3">Low</option><option value="4" selected>Normal</option><option value="5">High</option></select></label>
+  <label>VOLUME<br><select id="volume"><option value=".35">Soft</option><option value=".65" selected>Normal</option><option value="1">Loud</option></select></label>
+  <button id="stop">■ Stop all</button>
+ </div>
+</section>
+<section class="panel playarea">
+ <div class="display"><div class="note" id="note">Choose a key</div><div class="help" id="help">Tap keys or use A W S E D F T G Y H U J K</div></div>
+ <div class="keys" id="keys"></div>
+ <div class="drumgrid" id="drums">
+  <button class="drum" data-drum="kick"><span>🥁</span>KICK</button>
+  <button class="drum" data-drum="snare"><span>🪘</span>SNARE</button>
+  <button class="drum" data-drum="hihat"><span>🎩</span>HI-HAT</button>
+  <button class="drum" data-drum="tom"><span>🪇</span>TOM</button>
+  <button class="drum" data-drum="clap"><span>👏</span>CLAP</button>
+  <button class="drum" data-drum="crash"><span>💥</span>CRASH</button>
+ </div>
+</section>
+<div class="footer">Touch-friendly • Works in your browser • No account needed<br>Tip: Turn your phone volume up for the best experience 🎧</div>
+</main>
+<script>
+const instruments=[
+ {id:'piano',name:'Piano',emoji:'🎹',wave:'triangle',kind:'keys'},
+ {id:'guitar',name:'Guitar',emoji:'🎸',wave:'triangle',kind:'pluck'},
+ {id:'bass',name:'Bass',emoji:'🎸',wave:'sawtooth',kind:'bass'},
+ {id:'violin',name:'Violin',emoji:'🎻',wave:'sawtooth',kind:'bow'},
+ {id:'flute',name:'Flute',emoji:'🪈',wave:'sine',kind:'wind'},
+ {id:'sax',name:'Saxophone',emoji:'🎷',wave:'sawtooth',kind:'wind'},
+ {id:'organ',name:'Organ',emoji:'🎼',wave:'square',kind:'organ'},
+ {id:'bell',name:'Xylophone',emoji:'🎶',wave:'sine',kind:'pluck'},
+ {id:'drums',name:'Drum Kit',emoji:'🥁',kind:'drums'}
+];
+const grid=document.getElementById('instrumentGrid'),keys=document.getElementById('keys'),drums=document.getElementById('drums');
+let selected='piano',ctx,active=new Map();
+const map={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12};
+const noteNames=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B','C'];
+function instrument(){return instruments.find(x=>x.id===selected)}
+function renderGrid(){grid.innerHTML='';instruments.forEach(x=>{let b=document.createElement('button');b.className='instrument'+(selected===x.id?' active':'');b.innerHTML=`<span>${x.emoji}</span>${x.name}`;b.onclick=()=>choose(x.id);grid.appendChild(b)})}
+function choose(id){stopAll();selected=id;let x=instrument();document.getElementById('current').textContent=x.emoji+' '+x.name;document.getElementById('status').textContent='Instrument selected';document.getElementById('help').textContent=id==='drums'?'Tap the drum pads to play':'Tap keys or use A W S E D F T G Y H U J K';keys.style.display=id==='drums'?'none':'flex';drums.style.display=id==='drums'?'grid':'none';renderGrid()}
+function buildKeys(){keys.innerHTML='';for(let i=0;i<13;i++){let b=document.createElement('button');b.className='white';b.dataset.n=i;b.textContent=[0,4,7,12].includes(i)?noteNames[i]:'';bindKey(b,i);keys.appendChild(b)}[1,2,4,5,6,8,9,11].forEach(i=>{let b=document.createElement('button');b.className='black';b.dataset.n=i;b.style.left=(i/13*100)+'%';bindKey(b,i);keys.appendChild(b)})}
+function bindKey(el,n){let down=e=>{e.preventDefault();playNote(n,el)},up=e=>{e.preventDefault();release(n)};el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',e=>{if(e.buttons)up(e)})}
+function audio(){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
+function playNote(n,el){if(selected==='drums'||active.has(n))return;let c=audio(),x=instrument(),oct=+document.getElementById('octave').value,midi=12*(oct+1)+n,f=440*Math.pow(2,(midi-69)/12),o=c.createOscillator(),g=c.createGain(),filter=c.createBiquadFilter(),vol=+document.getElementById('volume').value;
+o.type=x.wave;o.frequency.value=f;filter.type='lowpass';filter.frequency.value=x.kind==='wind'?2600:4200;
+let now=c.currentTime,peak=vol*(x.kind==='pluck'?.24:x.kind==='bow'?.16:.13);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(peak,now+(x.kind==='bow'?.18:.012));
+if(x.kind==='pluck'||x.id==='bell')g.gain.exponentialRampToValueAtTime(.0001,now+(x.id==='bell'?1.25:.55));
+o.connect(filter);filter.connect(g);g.connect(c.destination);o.start();active.set(n,{o,g,el,kind:x.kind});el.classList.add('down');document.getElementById('note').textContent=noteNames[n]+' · '+x.name}
+function release(n){let a=active.get(n);if(!a)return;if(a.kind!=='pluck'){a.g.gain.cancelScheduledValues(ctx.currentTime);a.g.gain.setTargetAtTime(.0001,ctx.currentTime,.12)}setTimeout(()=>{try{a.o.stop()}catch(e){}},a.kind==='pluck'?700:500);a.el.classList.remove('down');active.delete(n)}
+function drumSound(type){let c=audio(),now=c.currentTime,vol=+document.getElementById('volume').value*.5,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+if(type==='kick'||type==='tom'){o.type='sine';o.frequency.setValueAtTime(type==='kick'?150:220,now);o.frequency.exponentialRampToValueAtTime(type==='kick'?42:85,now+.18);g.gain.setValueAtTime(vol,now);g.gain.exponentialRampToValueAtTime(.001,now+.3);o.connect(g);g.connect(c.destination);o.start();o.stop(now+.32)}
+else{let len=type==='crash'?.8:.16,buf=c.createBuffer(1,c.sampleRate*len,c.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;let src=c.createBufferSource();src.buffer=buf;f.type='highpass';f.frequency.value=type==='hihat'?6500:900;g.gain.setValueAtTime(vol*(type==='crash'?.65:.45),now);g.gain.exponentialRampToValueAtTime(.001,now+len);src.connect(f);f.connect(g);g.connect(c.destination);src.start();src.stop(now+len)}
+}
+document.querySelectorAll('.drum').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();drumSound(b.dataset.drum);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),130);document.getElementById('note').textContent=b.dataset.drum.toUpperCase()}));
+document.addEventListener('keydown',e=>{if(e.repeat)return;let n=map[e.key.toLowerCase()];if(n!==undefined){let el=keys.querySelector(`[data-n="${n}"]`);if(el)playNote(n,el)}});
+document.addEventListener('keyup',e=>{let n=map[e.key.toLowerCase()];if(n!==undefined)release(n)});
+function stopAll(){for(let n of [...active.keys()])release(n)}
+document.getElementById('stop').onclick=stopAll;
+buildKeys();renderGrid();
+</script>
+</body></html>
